@@ -75,7 +75,6 @@
       text-align: center;
     }
 
-    /* Panel editable de castigos */
     .castigos-config {
       width: 100%;
       background: var(--card);
@@ -410,7 +409,6 @@
       }
     };
 
-    // 100 preguntas ligeras y variadas para toda la familia
     const allQuestions = [
       // Comida y México (15)
       { c: "Comida", q: "¿Cuál es el ingrediente principal del guacamole?", a: "Aguacate" },
@@ -537,7 +535,6 @@
     let isMuted = false;
     let audioCtx = null;
 
-    // ===== GUARDAR / CARGAR CASTIGOS EDITABLES =====
     function loadCastigos() {
       const c1 = localStorage.getItem('konek_castigo1') || 'Cantar coro a capella';
       const c2 = localStorage.getItem('konek_castigo2') || 'Duelo de miradas 20 seg';
@@ -556,18 +553,18 @@
       document.getElementById('hintCastigo2').textContent = c2;
     }
 
-    // ===== AUDIO DINÁMICO (Web Audio API) =====
     function initAudio() {
       try {
         if (!audioCtx) {
           audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         }
         if (audioCtx.state === 'suspended') {
-          audioCtx.resume();
+          return audioCtx.resume();
         }
       } catch (e) {
         console.warn("Audio no disponible:", e);
       }
+      return Promise.resolve();
     }
 
     function toggleMute() {
@@ -576,51 +573,52 @@
       if (isMuted) stopMusic();
     }
 
-    // Melodía rítmica que corre toda la pregunta y se acelera en los últimos 5 segundos
     const MELODY_NOTES = [261.63, 329.63, 392.00, 329.63, 293.66, 349.23, 440.00, 349.23];
 
     function startMusic() {
       stopMusic();
-      if (isMuted || !audioCtx) return;
-      musicStep = 0;
+      if (isMuted) return;
 
-      function tickNote() {
+      initAudio().then(() => {
         if (isPaused || isMuted || timeLeft <= 0) return;
+        musicStep = 0;
 
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
+        function tickNote() {
+          if (isPaused || isMuted || timeLeft <= 0 || !audioCtx) return;
 
-        const isUrgent = timeLeft <= 5;
-        const baseFreq = MELODY_NOTES[musicStep % MELODY_NOTES.length];
-        // En los últimos 5 segundos sube una octava parcial / tensión
-        const freq = isUrgent ? baseFreq * 1.25 : baseFreq;
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
 
-        osc.type = isUrgent ? 'sawtooth' : 'triangle';
-        osc.frequency.setValueAtTime(freq, now);
+          const isUrgent = timeLeft <= 5;
+          const baseFreq = MELODY_NOTES[musicStep % MELODY_NOTES.length];
+          const freq = isUrgent ? baseFreq * 1.25 : baseFreq;
 
-        const vol = isUrgent ? 0.11 : 0.07;
-        const dur = isUrgent ? 0.12 : 0.18;
+          osc.type = isUrgent ? 'sawtooth' : 'square';
+          osc.frequency.setValueAtTime(freq, now);
 
-        gain.gain.setValueAtTime(vol, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          const vol = isUrgent ? 0.25 : 0.16;
+          const dur = isUrgent ? 0.13 : 0.20;
 
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + dur);
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
 
-        musicStep++;
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + dur);
 
-        // Velocidad: normal (380ms), rápida en últimos 5s (220ms), frenética en últimos 2s (140ms)
-        let delay = 380;
-        if (timeLeft <= 2) delay = 140;
-        else if (timeLeft <= 5) delay = 210;
+          musicStep++;
 
-        musicTimeout = setTimeout(tickNote, delay);
-      }
+          let delay = 380;
+          if (timeLeft <= 2) delay = 140;
+          else if (timeLeft <= 5) delay = 210;
 
-      tickNote();
+          musicTimeout = setTimeout(tickNote, delay);
+        }
+
+        tickNote();
+      });
     }
 
     function stopMusic() {
@@ -636,21 +634,20 @@
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
 
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(160, now);
-      osc.frequency.linearRampToValueAtTime(90, now + 0.6);
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(170, now);
+      osc.frequency.linearRampToValueAtTime(90, now + 0.65);
 
-      gain.gain.setValueAtTime(0.2, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+      gain.gain.setValueAtTime(0.35, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
 
       osc.connect(gain);
       gain.connect(audioCtx.destination);
 
       osc.start(now);
-      osc.stop(now + 0.65);
+      osc.stop(now + 0.7);
     }
 
-    // ===== LÓGICA DEL JUEGO =====
     function init() {
       loadCastigos();
       pool = [...allQuestions].sort(() => Math.random() - 0.5);
@@ -671,3 +668,125 @@
       initAudio();
       if (pool.length === 0) {
         alert('¡Ya salieron todas las preguntas! Vamos a barajar de nuevo.');
+        pool = [...allQuestions].sort(() => Math.random() - 0.5);
+      }
+
+      const info = DICE_INFO[diceKey];
+      const qObj = pool.pop();
+
+      const stakesBadge = document.getElementById('stakesBadge');
+      if (diceKey === 'castigo1') {
+        const c1 = document.getElementById('inputCastigo1').value.trim() || 'Reto divertido';
+        stakesBadge.textContent = `😜 CASTIGO: ${c1}`;
+      } else if (diceKey === 'castigo2') {
+        const c2 = document.getElementById('inputCastigo2').value.trim() || 'Reto en equipo';
+        stakesBadge.textContent = `🔥 CASTIGO: ${c2}`;
+      } else {
+        stakesBadge.textContent = info.label;
+      }
+      stakesBadge.className = `badge badge-${info.type}`;
+
+      document.getElementById('categoryBadge').textContent = qObj.c;
+      document.getElementById('ruleNote').textContent = info.rule;
+      document.getElementById('questionText').textContent = qObj.q;
+
+      const ansEl = document.getElementById('answerText');
+      ansEl.textContent = qObj.a;
+      ansEl.classList.remove('visible');
+
+      updateCounters();
+      showScreen('quizScreen');
+      startTimer();
+    }
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      timeLeft = TIME_LIMIT;
+      isPaused = false;
+      document.getElementById('btnTimer').textContent = 'Pausar Tiempo';
+      renderTimer();
+      startMusic();
+
+      timerInterval = setInterval(() => {
+        if (isPaused) return;
+        timeLeft--;
+        renderTimer();
+
+        if (timeLeft <= 0) {
+          clearInterval(timerInterval);
+          stopMusic();
+          playTimeUpSound();
+          revealAnswer();
+        }
+      }, 1000);
+    }
+
+    function renderTimer() {
+      const text = document.getElementById('timerText');
+      const bar = document.getElementById('timerBar');
+      text.textContent = timeLeft;
+      bar.style.width = `${(timeLeft / TIME_LIMIT) * 100}%`;
+
+      if (timeLeft <= 5) {
+        bar.style.backgroundColor = 'var(--castigo)';
+        text.style.color = 'var(--castigo)';
+      } else {
+        bar.style.backgroundColor = 'var(--accent)';
+        text.style.color = 'var(--text)';
+      }
+    }
+
+    function toggleTimer() {
+      isPaused = !isPaused;
+      document.getElementById('btnTimer').textContent = isPaused ? 'Reanudar Tiempo' : 'Pausar Tiempo';
+      if (isPaused) stopMusic();
+      else startMusic();
+    }
+
+    function revealAnswer() {
+      clearInterval(timerInterval);
+      stopMusic();
+      document.getElementById('answerText').classList.add('visible');
+    }
+
+    function backToMenu() {
+      clearInterval(timerInterval);
+      stopMusic();
+      showScreen('menuScreen');
+    }
+
+    function resetGame() {
+      if (confirm('¿Quieres volver a barajar todas las preguntas?')) {
+        clearInterval(timerInterval);
+        stopMusic();
+        pool = [...allQuestions].sort(() => Math.random() - 0.5);
+        updateCounters();
+      }
+    }
+
+    const KEY_MAP = {
+      '1': 'toma1',
+      '2': 'toma2',
+      '3': 'dona1',
+      '4': 'dona2',
+      '5': 'castigo1',
+      '6': 'castigo2'
+    };
+
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return;
+
+      const onMenu = document.getElementById('menuScreen').classList.contains('active');
+      if (onMenu && KEY_MAP[e.key]) {
+        launchTurn(KEY_MAP[e.key]);
+      } else if (!onMenu && e.key === 'Enter') {
+        revealAnswer();
+      } else if (!onMenu && e.key === 'Escape') {
+        backToMenu();
+      }
+    });
+
+    init();
+  </script>
+</body>
+</html>
