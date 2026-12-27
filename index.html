@@ -296,7 +296,7 @@
       </div>
       <div class="castigo-field">
         <label for="inputCastigo2">🔥 Castigo 2 (editable):</label>
-        <input id="inputCastigo2" type="text" placeholder="Ej. Duelo de miradas 20 seg" oninput="saveCastigos()">
+        <input id="inputCastigo2" type="text" placeholder="Ej. Baila 10 seg" oninput="saveCastigos()">
       </div>
     </div>
 
@@ -370,7 +370,6 @@
 
     <div class="controls">
       <button class="ctrl btn-reveal" onclick="revealAnswer()">Ver Respuesta (Enter)</button>
-      <button class="ctrl btn-timer" onclick="toggleTimer()" id="btnTimer">Pausar Tiempo</button>
       <button class="ctrl btn-back" onclick="backToMenu()">Volver al Dado (Esc)</button>
     </div>
   </section>
@@ -380,35 +379,34 @@
       toma1: {
         label: "🎁 TOMA 1 REGALO",
         type: "toma",
-        rule: "Acierta: toma 1 regalo • Falla: no toma regalo"
+        rule: "Acierta: toma 1 regalo de quien quieras • Falla: no tomas regalo"
       },
       toma2: {
         label: "🎁 TOMA 2 REGALOS",
         type: "toma",
-        rule: "Acierta: toma 2 regalos • Falla: solo toma 1 (o ninguno)"
+        rule: "Acierta: toma 2 regalos de quien quieras • Falla: Suerte para la proxima"
       },
       dona1: {
         label: "🤝 DONA 1 REGALO",
         type: "dona",
-        rule: "Acierta: elige a quién darle 1 • Falla: dona 1 de los suyos"
+        rule: "Acierta: elige quién da 1 • Falla: dona 1 de los tuyos"
       },
       dona2: {
         label: "🙌 DONA 2 REGALOS",
         type: "dona",
-        rule: "Acierta: elige a quién darle 2 • Falla: dona 2 de los suyos"
+        rule: "Acierta: elige quién da 2 • falla: Dona 2 de los tuyos"
       },
       castigo1: {
         label: "😜 CASTIGO 1",
         type: "castigo",
-        rule: "Acierta: ¡se salva y lo pasa a alguien más! • Falla: cumple el castigo"
+        rule: "Acierta: ¡Te salvas y lo pasa a alguien más! • Falla: cumple el castigo"
       },
       castigo2: {
         label: "🔥 CASTIGO 2",
         type: "castigo",
-        rule: "Acierta: ¡se salva y lo pasa a alguien más! • Falla: cumple el castigo"
+        rule: "Acierta: ¡Te salvas y lo pasa a alguien más! • Falla: cumple el castigo"
       }
     };
-
     const allQuestions = [
       // Comida y México (15)
       { c: "Comida", q: "¿Cuál es el ingrediente principal del guacamole?", a: "Aguacate" },
