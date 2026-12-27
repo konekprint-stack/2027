@@ -407,6 +407,7 @@
         rule: "Acierta: ¡Te salvas y lo pasa a alguien más! • Falla: cumple el castigo"
       }
     };
+
     const allQuestions = [
       // Comida y México (15)
       { c: "Comida", q: "¿Cuál es el ingrediente principal del guacamole?", a: "Aguacate" },
@@ -701,7 +702,8 @@
       clearInterval(timerInterval);
       timeLeft = TIME_LIMIT;
       isPaused = false;
-      document.getElementById('btnTimer').textContent = 'Pausar Tiempo';
+      const btnTimer = document.getElementById('btnTimer');
+      if (btnTimer) btnTimer.textContent = 'Pausar Tiempo';
       renderTimer();
       startMusic();
 
@@ -736,7 +738,8 @@
 
     function toggleTimer() {
       isPaused = !isPaused;
-      document.getElementById('btnTimer').textContent = isPaused ? 'Reanudar Tiempo' : 'Pausar Tiempo';
+      const btnTimer = document.getElementById('btnTimer');
+      if (btnTimer) btnTimer.textContent = isPaused ? 'Reanudar Tiempo' : 'Pausar Tiempo';
       if (isPaused) stopMusic();
       else startMusic();
     }
