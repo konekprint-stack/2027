@@ -36,7 +36,7 @@
       max-width: 1100px;
       flex-direction: column;
       align-items: center;
-      gap: 1.25rem;
+      gap: 1.5rem;
       animation: fadeIn 0.25s ease-out;
     }
 
@@ -75,45 +75,6 @@
       text-align: center;
     }
 
-    .castigos-config {
-      width: 100%;
-      background: var(--card);
-      border: 1px solid #334155;
-      border-radius: 18px;
-      padding: 1rem 1.2rem;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.9rem;
-    }
-
-    .castigo-field {
-      display: flex;
-      flex-direction: column;
-      gap: 0.35rem;
-    }
-
-    .castigo-field label {
-      font-size: 0.9rem;
-      font-weight: 700;
-      color: #fca5a5;
-    }
-
-    .castigo-field input {
-      width: 100%;
-      padding: 0.65rem 0.9rem;
-      border-radius: 10px;
-      border: 1px solid #475569;
-      background: #0f172a;
-      color: var(--text);
-      font-size: 1rem;
-      font-family: inherit;
-    }
-
-    .castigo-field input:focus {
-      outline: none;
-      border-color: var(--castigo);
-    }
-
     .dice-grid {
       width: 100%;
       display: grid;
@@ -124,7 +85,7 @@
     .dice-tile {
       border: none;
       border-radius: 24px;
-      padding: 2rem 1.4rem;
+      padding: 2.2rem 1.4rem;
       cursor: pointer;
       display: flex;
       flex-direction: column;
@@ -265,13 +226,11 @@
 
     button.ctrl:active { transform: scale(0.96); }
     .btn-reveal { background: #22c55e; color: #052e16; }
-    .btn-timer { background: #475569; color: #fff; }
     .btn-back { background: var(--accent); color: #0f172a; }
     .btn-reset { background: transparent; color: var(--muted); border: 1px solid #475569; }
 
     @media (max-width: 768px) {
       .dice-grid { grid-template-columns: repeat(2, 1fr); }
-      .castigos-config { grid-template-columns: 1fr; }
       .dice-tile { padding: 1.4rem 1rem; }
       .tile-name { font-size: 1.4rem; }
     }
@@ -287,18 +246,7 @@
     </header>
 
     <h1 class="menu-title">¿Qué cayó en el dado? 🎲</h1>
-    <p class="menu-subtitle">Personaliza tus castigos aquí y luego toca la opción que salió (o teclas 1 al 6)</p>
-
-    <div class="castigos-config">
-      <div class="castigo-field">
-        <label for="inputCastigo1">😜 Castigo 1 (editable):</label>
-        <input id="inputCastigo1" type="text" placeholder="Ej. Cantar coro a capella" oninput="saveCastigos()">
-      </div>
-      <div class="castigo-field">
-        <label for="inputCastigo2">🔥 Castigo 2 (editable):</label>
-        <input id="inputCastigo2" type="text" placeholder="Ej. Baila 10 seg" oninput="saveCastigos()">
-      </div>
-    </div>
+    <p class="menu-subtitle">Toca la opción que salió en el dado (o usa las teclas 1 al 6)</p>
 
     <div class="dice-grid">
       <button class="dice-tile tile-toma" onclick="launchTurn('toma1')">
@@ -328,13 +276,13 @@
       <button class="dice-tile tile-castigo" onclick="launchTurn('castigo1')">
         <span class="tile-emoji">😜</span>
         <span class="tile-name">5. Castigo 1</span>
-        <span class="tile-hint" id="hintCastigo1">Reto divertido</span>
+        <span class="tile-hint">Cantar coro a capella</span> <!-- <-- EDITA AQUÍ -->
       </button>
 
       <button class="dice-tile tile-castigo" onclick="launchTurn('castigo2')">
         <span class="tile-emoji">🔥</span>
         <span class="tile-name">6. Castigo 2</span>
-        <span class="tile-hint" id="hintCastigo2">Reto en equipo</span>
+        <span class="tile-hint">Baila 10 seg</span> <!-- <-- EDITA AQUÍ -->
       </button>
     </div>
 
@@ -394,17 +342,17 @@
       dona2: {
         label: "🙌 DONA 2 REGALOS",
         type: "dona",
-        rule: "Acierta: elige quién da 2 • falla: Dona 2 de los tuyos"
+        rule: "Acierta: elige quién da 2 • Falla: Dona 2 de los tuyos"
       },
       castigo1: {
-        label: "😜 CASTIGO 1",
+        label: "😜 CASTIGO: Cantar coro a capella", // <-- EDITA AQUÍ
         type: "castigo",
-        rule: "Acierta: ¡Te salvas y lo pasa a alguien más! • Falla: cumple el castigo"
+        rule: "Acierta: ¡Te salvas y lo pasas a alguien más! • Falla: cumple el castigo"
       },
       castigo2: {
-        label: "🔥 CASTIGO 2",
+        label: "🔥 CASTIGO: Baila 10 seg", // <-- EDITA AQUÍ
         type: "castigo",
-        rule: "Acierta: ¡Te salvas y lo pasa a alguien más! • Falla: cumple el castigo"
+        rule: "Acierta: ¡Te salvas y lo pasas a alguien más! • Falla: cumple el castigo"
       }
     };
 
@@ -530,27 +478,8 @@
     let timerInterval = null;
     let musicTimeout = null;
     let musicStep = 0;
-    let isPaused = false;
     let isMuted = false;
     let audioCtx = null;
-
-    function loadCastigos() {
-      const c1 = localStorage.getItem('konek_castigo1') || 'Cantar coro a capella';
-      const c2 = localStorage.getItem('konek_castigo2') || 'Duelo de miradas 20 seg';
-      document.getElementById('inputCastigo1').value = c1;
-      document.getElementById('inputCastigo2').value = c2;
-      document.getElementById('hintCastigo1').textContent = c1;
-      document.getElementById('hintCastigo2').textContent = c2;
-    }
-
-    function saveCastigos() {
-      const c1 = document.getElementById('inputCastigo1').value.trim() || 'Reto divertido';
-      const c2 = document.getElementById('inputCastigo2').value.trim() || 'Reto en equipo';
-      localStorage.setItem('konek_castigo1', c1);
-      localStorage.setItem('konek_castigo2', c2);
-      document.getElementById('hintCastigo1').textContent = c1;
-      document.getElementById('hintCastigo2').textContent = c2;
-    }
 
     function initAudio() {
       try {
@@ -579,11 +508,11 @@
       if (isMuted) return;
 
       initAudio().then(() => {
-        if (isPaused || isMuted || timeLeft <= 0) return;
+        if (isMuted || timeLeft <= 0) return;
         musicStep = 0;
 
         function tickNote() {
-          if (isPaused || isMuted || timeLeft <= 0 || !audioCtx) return;
+          if (isMuted || timeLeft <= 0 || !audioCtx) return;
 
           const now = audioCtx.currentTime;
           const osc = audioCtx.createOscillator();
@@ -648,7 +577,6 @@
     }
 
     function init() {
-      loadCastigos();
       pool = [...allQuestions].sort(() => Math.random() - 0.5);
       updateCounters();
     }
@@ -674,15 +602,7 @@
       const qObj = pool.pop();
 
       const stakesBadge = document.getElementById('stakesBadge');
-      if (diceKey === 'castigo1') {
-        const c1 = document.getElementById('inputCastigo1').value.trim() || 'Reto divertido';
-        stakesBadge.textContent = `😜 CASTIGO: ${c1}`;
-      } else if (diceKey === 'castigo2') {
-        const c2 = document.getElementById('inputCastigo2').value.trim() || 'Reto en equipo';
-        stakesBadge.textContent = `🔥 CASTIGO: ${c2}`;
-      } else {
-        stakesBadge.textContent = info.label;
-      }
+      stakesBadge.textContent = info.label;
       stakesBadge.className = `badge badge-${info.type}`;
 
       document.getElementById('categoryBadge').textContent = qObj.c;
@@ -701,14 +621,10 @@
     function startTimer() {
       clearInterval(timerInterval);
       timeLeft = TIME_LIMIT;
-      isPaused = false;
-      const btnTimer = document.getElementById('btnTimer');
-      if (btnTimer) btnTimer.textContent = 'Pausar Tiempo';
       renderTimer();
       startMusic();
 
       timerInterval = setInterval(() => {
-        if (isPaused) return;
         timeLeft--;
         renderTimer();
 
@@ -734,14 +650,6 @@
         bar.style.backgroundColor = 'var(--accent)';
         text.style.color = 'var(--text)';
       }
-    }
-
-    function toggleTimer() {
-      isPaused = !isPaused;
-      const btnTimer = document.getElementById('btnTimer');
-      if (btnTimer) btnTimer.textContent = isPaused ? 'Reanudar Tiempo' : 'Pausar Tiempo';
-      if (isPaused) stopMusic();
-      else startMusic();
     }
 
     function revealAnswer() {
@@ -775,8 +683,6 @@
     };
 
     document.addEventListener('keydown', (e) => {
-      if (e.target.tagName === 'INPUT') return;
-
       const onMenu = document.getElementById('menuScreen').classList.contains('active');
       if (onMenu && KEY_MAP[e.key]) {
         launchTurn(KEY_MAP[e.key]);
