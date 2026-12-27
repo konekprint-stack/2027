@@ -1,28 +1,456 @@
-// ===== AUDIO DRAMÁTICO (Web Audio API - sin archivos MP3) =====
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KonekQuiz | Menú del Dado</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --toma: #10b981;
+      --dona: #f59e0b;
+      --castigo: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    .screen {
+      display: none;
+      width: 100%;
+      max-width: 1100px;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.5rem;
+      animation: fadeIn 0.25s ease-out;
+    }
+
+    .screen.active { display: flex; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--muted);
+      font-size: 1.1rem;
+    }
+
+    .brand {
+      font-weight: 900;
+      color: var(--accent);
+      letter-spacing: 1px;
+      font-size: 1.3rem;
+    }
+
+    .menu-title {
+      font-size: clamp(2rem, 4vw, 3rem);
+      font-weight: 900;
+      text-align: center;
+      margin-top: 0.5rem;
+    }
+
+    .menu-subtitle {
+      color: var(--muted);
+      font-size: 1.2rem;
+      text-align: center;
+      margin-bottom: 0.5rem;
+    }
+
+    .dice-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.2rem;
+    }
+
+    .dice-tile {
+      border: none;
+      border-radius: 24px;
+      padding: 2.2rem 1.5rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.6rem;
+      color: #fff;
+      font-family: inherit;
+      transition: transform 0.15s, filter 0.15s;
+      box-shadow: 0 15px 30px -10px rgba(0, 0, 0, 0.5);
+    }
+
+    .dice-tile:hover { transform: translateY(-4px); filter: brightness(1.08); }
+    .dice-tile:active { transform: scale(0.96); }
+
+    .tile-emoji { font-size: 3.2rem; }
+    .tile-name { font-size: 1.8rem; font-weight: 900; }
+    .tile-hint { font-size: 0.95rem; opacity: 0.9; font-weight: 600; }
+
+    .tile-toma { background: linear-gradient(135deg, #059669, #10b981); }
+    .tile-dona { background: linear-gradient(135deg, #d97706, #f59e0b); }
+    .tile-castigo { background: linear-gradient(135deg, #dc2626, #ef4444); }
+
+    .timer-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .timer-text {
+      font-size: 3rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      min-width: 2.5ch;
+      text-align: center;
+    }
+
+    .timer-container {
+      flex: 1;
+      height: 16px;
+      background: #334155;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .timer-bar {
+      height: 100%;
+      width: 100%;
+      background: var(--accent);
+      transition: width 1s linear, background-color 0.3s;
+    }
+
+    .card {
+      width: 100%;
+      background: var(--card);
+      border-radius: 28px;
+      padding: 3rem 2.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      border: 2px solid #334155;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    }
+
+    .badges {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 1.2rem;
+    }
+
+    .badge {
+      padding: 0.5rem 1.3rem;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .badge-cat { background: rgba(56, 189, 248, 0.15); color: var(--accent); }
+    .badge-toma { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid var(--toma); }
+    .badge-dona { background: rgba(245, 158, 11, 0.2); color: #fde68a; border: 1px solid var(--dona); }
+    .badge-castigo { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid var(--castigo); }
+
+    .rule-note {
+      color: var(--muted);
+      font-size: 1.2rem;
+      margin-bottom: 2rem;
+    }
+
+    .question {
+      font-size: clamp(2rem, 4.5vw, 3.6rem);
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 2rem;
+    }
+
+    .answer {
+      font-size: clamp(1.8rem, 3.5vw, 2.8rem);
+      font-weight: 800;
+      color: #4ade80;
+      background: rgba(34, 197, 94, 0.12);
+      border: 2px solid #22c55e;
+      padding: 0.9rem 2.4rem;
+      border-radius: 18px;
+      display: none;
+    }
+
+    .answer.visible {
+      display: inline-block;
+      animation: pop 0.25s ease-out;
+    }
+
+    @keyframes pop {
+      0% { transform: scale(0.9); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .controls {
+      display: flex;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    button.ctrl {
+      padding: 1rem 1.8rem;
+      font-size: 1.15rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+
+    button.ctrl:active { transform: scale(0.96); }
+    .btn-reveal { background: #22c55e; color: #052e16; }
+    .btn-timer { background: #475569; color: #fff; }
+    .btn-back { background: var(--accent); color: #0f172a; }
+    .btn-reset { background: transparent; color: var(--muted); border: 1px solid #475569; }
+
+    @media (max-width: 768px) {
+      .dice-grid { grid-template-columns: repeat(2, 1fr); }
+      .dice-tile { padding: 1.5rem 1rem; }
+      .tile-name { font-size: 1.4rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== PANTALLA 1: MENÚ PRINCIPAL DEL DADO ===== -->
+  <section id="menuScreen" class="screen active">
+    <header>
+      <div class="brand">⚡ KONEK QUIZ</div>
+      <div id="menuCounter">Preguntas disponibles: 0</div>
+    </header>
+
+    <h1 class="menu-title">¿Qué cayó en el dado? 🎲</h1>
+    <p class="menu-subtitle">Toca la opción que salió (o usa las teclas 1 al 6)</p>
+
+    <div class="dice-grid">
+      <button class="dice-tile tile-toma" onclick="launchTurn('toma1')">
+        <span class="tile-emoji">🎁</span>
+        <span class="tile-name">1. Toma 1</span>
+        <span class="tile-hint">Toma 1 regalo</span>
+      </button>
+
+      <button class="dice-tile tile-toma" onclick="launchTurn('toma2')">
+        <span class="tile-emoji">🎁🎁</span>
+        <span class="tile-name">2. Toma 2</span>
+        <span class="tile-hint">Toma 2 regalos</span>
+      </button>
+
+      <button class="dice-tile tile-dona" onclick="launchTurn('dona1')">
+        <span class="tile-emoji">🤝</span>
+        <span class="tile-name">3. Dona 1</span>
+        <span class="tile-hint">Regala 1 regalo</span>
+      </button>
+
+      <button class="dice-tile tile-dona" onclick="launchTurn('dona2')">
+        <span class="tile-emoji">🙌</span>
+        <span class="tile-name">4. Dona 2</span>
+        <span class="tile-hint">Regala 2 regalos</span>
+      </button>
+
+      <button class="dice-tile tile-castigo" onclick="launchTurn('castigo1')">
+        <span class="tile-emoji">😜</span>
+        <span class="tile-name">5. Castigo 1</span>
+        <span class="tile-hint">Reto divertido</span>
+      </button>
+
+      <button class="dice-tile tile-castigo" onclick="launchTurn('castigo2')">
+        <span class="tile-emoji">🔥</span>
+        <span class="tile-name">6. Castigo 2</span>
+        <span class="tile-hint">Reto en equipo</span>
+      </button>
+    </div>
+
+    <button class="ctrl btn-reset" onclick="resetGame()" style="margin-top: 0.5rem;">Reiniciar preguntas</button>
+  </section>
+
+  <!-- ===== PANTALLA 2: PREGUNTA Y CRONÓMETRO ===== -->
+  <section id="quizScreen" class="screen">
+    <header>
+      <div class="brand">⚡ KONEK QUIZ</div>
+      <div id="quizCounter">Restantes: 0</div>
+    </header>
+
+    <div class="timer-row">
+      <div class="timer-text" id="timerText">15</div>
+      <div class="timer-container">
+        <div class="timer-bar" id="timerBar"></div>
+      </div>
+    </div>
+
+    <main class="card">
+      <div class="badges">
+        <span class="badge" id="stakesBadge">EN JUEGO</span>
+        <span class="badge badge-cat" id="categoryBadge">Categoría</span>
+      </div>
+      <div class="rule-note" id="ruleNote"></div>
+      <div class="question" id="questionText"></div>
+      <div class="answer" id="answerText"></div>
+    </main>
+
+    <div class="controls">
+      <button class="ctrl btn-reveal" onclick="revealAnswer()">Ver Respuesta (Enter)</button>
+      <button class="ctrl btn-timer" onclick="toggleTimer()" id="btnTimer">Pausar Tiempo</button>
+      <button class="ctrl btn-back" onclick="backToMenu()">Volver al Dado (Esc)</button>
+    </div>
+  </section>
+
+  <script>
+    const DICE_INFO = {
+      toma1: {
+        label: "🎁 TOMA 1 REGALO",
+        type: "toma",
+        rule: "Acierta: toma 1 regalo • Falla: no toma regalo"
+      },
+      toma2: {
+        label: "🎁 TOMA 2 REGALOS",
+        type: "toma",
+        rule: "Acierta: toma 2 regalos • Falla: solo toma 1 (o ninguno)"
+      },
+      dona1: {
+        label: "🤝 DONA 1 REGALO",
+        type: "dona",
+        rule: "Acierta: elige a quién darle 1 • Falla: dona 1 de los suyos"
+      },
+      dona2: {
+        label: "🙌 DONA 2 REGALOS",
+        type: "dona",
+        rule: "Acierta: elige a quién darle 2 • Falla: dona 2 de los suyos"
+      },
+      castigo1: {
+        label: "😜 CASTIGO 1",
+        type: "castigo",
+        rule: "Acierta: ¡se salva y lo pasa a alguien más! • Falla: cumple el castigo"
+      },
+      castigo2: {
+        label: "🔥 CASTIGO 2",
+        type: "castigo",
+        rule: "Acierta: ¡se salva y lo pasa a alguien más! • Falla: cumple el castigo"
+      }
+    };
+
+    const allQuestions = [
+      { c: "Comida", q: "¿Cuál es el ingrediente principal del guacamole?", a: "Aguacate" },
+      { c: "Comida", q: "¿De qué país es originaria la pizza?", a: "Italia" },
+      { c: "Comida", q: "¿Con qué fruta se hacen las pasas?", a: "Con uvas" },
+      { c: "Comida", q: "¿Qué animal produce la miel?", a: "La abeja" },
+      { c: "Comida", q: "¿De qué planta sale el tequila?", a: "Del agave (azul)" },
+      { c: "Comida", q: "¿De qué ingrediente principal está hecho el chocolate?", a: "Cacao" },
+      { c: "Comida", q: "¿Cuál es el ingrediente principal de las tortillas en México?", a: "Maíz (o harina)" },
+      { c: "Comida", q: "¿En qué país se inventó el sushi?", a: "Japón" },
+      { c: "Comida", q: "¿Qué bebida mexicana tradicional se hace con arroz y canela?", a: "Agua de horchata" },
+      { c: "Comida", q: "¿Qué lleva una quesadilla que divide a todo México?", a: "Queso" },
+      { c: "Animales", q: "¿Cuál es el animal más alto del mundo?", a: "La jirafa" },
+      { c: "Animales", q: "¿Qué animal es conocido como el 'rey de la selva'?", a: "El león" },
+      { c: "Animales", q: "¿Cuántas patas tiene una araña?", a: "8 patas" },
+      { c: "Animales", q: "¿Qué animal no puede saltar?", a: "El elefante" },
+      { c: "Animales", q: "¿Cuál es el único mamífero que puede volar?", a: "El murciélago" },
+      { c: "Animales", q: "¿Cuántos corazones tiene un pulpo?", a: "3 corazones" },
+      { c: "Animales", q: "¿De qué color es la lengua de una jirafa?", a: "Morada / oscura" },
+      { c: "Animales", q: "¿Qué animal pone huevos pero es mamífero?", a: "El ornitorrinco" },
+      { c: "Animales", q: "¿Qué animal dice 'Muu'?", a: "La vaca" },
+      { c: "Animales", q: "¿Qué sentido tienen más desarrollado los perros?", a: "El olfato" },
+      { c: "Cine y TV", q: "¿Cómo se llama el león protagonista de El Rey León?", a: "Simba" },
+      { c: "Cine y TV", q: "¿En qué película un niño se queda solo en casa en Navidad?", a: "Mi Pobre Angelito" },
+      { c: "Cine y TV", q: "¿Cómo se llama el vaquero de Toy Story?", a: "Woody" },
+      { c: "Cine y TV", q: "¿Cómo se llama el ogro verde que vive en un pantano?", a: "Shrek" },
+      { c: "Cine y TV", q: "¿De qué color es Pikachu?", a: "Amarillo" },
+      { c: "Cine y TV", q: "¿En qué ciudad viven Los Simpson?", a: "Springfield" },
+      { c: "Cine y TV", q: "¿Cómo se llama la escuela de magia de Harry Potter?", a: "Hogwarts" },
+      { c: "Cine y TV", q: "¿Qué princesa de Disney pierde un zapato de cristal?", a: "Cenicienta" },
+      { c: "Cine y TV", q: "¿Quién es el mejor amigo esponjoso de Patricio Estrella?", a: "Bob Esponja" },
+      { c: "Cine y TV", q: "¿Qué película de Pixar trata del Día de los Muertos?", a: "Coco" },
+      { c: "Música", q: "¿Quién es conocido como 'El Sol de México'?", a: "Luis Miguel" },
+      { c: "Música", q: "¿Quién es conocido como 'El Divo de Juárez'?", a: "Juan Gabriel" },
+      { c: "Música", q: "¿Qué cantante colombiana canta 'Waka Waka'?", a: "Shakira" },
+      { c: "Música", q: "¿Qué grupo cantaba 'Como la Flor'?", a: "Selena" },
+      { c: "Música", q: "¿Quién canta 'Thriller'?", a: "Michael Jackson" },
+      { c: "Mundo", q: "¿En qué país están las pirámides de Egipto?", a: "Egipto" },
+      { c: "Mundo", q: "¿Qué país tiene forma de bota?", a: "Italia" },
+      { c: "Mundo", q: "¿En qué estado de México está Cancún?", a: "Quintana Roo" },
+      { c: "Mundo", q: "¿Cuál es la capital de España?", a: "Madrid" },
+      { c: "Mundo", q: "¿En qué ciudad está la Torre Eiffel?", a: "París" },
+      { c: "Mundo", q: "¿Qué país limita al norte con Estados Unidos?", a: "Canadá" },
+      { c: "Mundo", q: "¿Cuál es el océano más grande del planeta?", a: "Océano Pacífico" },
+      { c: "Deportes", q: "¿Cuántos jugadores de un equipo juegan en la cancha en voleibol?", a: "6 jugadores" },
+      { c: "Deportes", q: "¿Cuánto dura un partido de fútbol soccer sin tiempo extra?", a: "90 minutos" },
+      { c: "Deportes", q: "¿Qué boxeador mexicano es conocido como 'El Canelo'?", a: "Saúl Álvarez" },
+      { c: "Deportes", q: "¿Cada cuántos años son los Juegos Olímpicos de Verano?", a: "Cada 4 años" },
+      { c: "Deportes", q: "¿En qué deporte se usa un bat y un guante?", a: "Béisbol (o sóftbol)" },
+      { c: "Deportes", q: "¿Cuántos aros tiene la bandera de los Juegos Olímpicos?", a: "5 aros" },
+      { c: "Deportes", q: "¿En qué deporte se mete la pelota en una canasta?", a: "Básquetbol" },
+      { c: "Random", q: "¿Cuántos colores tiene el arcoíris tradicional?", a: "7 colores" },
+      { c: "Random", q: "¿Qué color sale si mezclas azul y amarillo?", a: "Verde" },
+      { c: "Random", q: "¿Cuántos meses del año tienen 28 días?", a: "¡Todos! (los 12)" },
+      { c: "Random", q: "¿Cuántos días tiene un año bisiesto?", a: "366 días" },
+      { c: "Random", q: "¿Cuántos centímetros tiene un metro?", a: "100 cm" },
+      { c: "Random", q: "¿Qué estrella nos da luz y calor durante el día?", a: "El Sol" },
+      { c: "Random", q: "¿De qué color es la caja negra de los aviones?", a: "Naranja" },
+      { c: "Random", q: "¿Cuántas caras tiene un dado normal?", a: "6 caras" },
+      { c: "Random", q: "¿Qué mes sigue después de abril?", a: "Mayo" },
+      { c: "Random", q: "¿Qué pesa más: un kilo de plumas o un kilo de plomo?", a: "Pesan lo mismo (1 kilo)" },
+      { c: "Random", q: "¿Cómo se llama el planeta conocido como el 'Planeta Rojo'?", a: "Marte" }
+    ];
+
+    const TIME_LIMIT = 15;
+    let pool = [];
+    let timeLeft = TIME_LIMIT;
+    let timerInterval = null;
+    let isPaused = false;
     let audioCtx = null;
 
     function initAudio() {
-      if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      }
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume();
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      } catch (e) {
+        console.warn("Audio no disponible:", e);
       }
     }
 
-    // Pulso dramático de tensión para los últimos 5 segundos
     function playDramaticTick(secondsLeft) {
       if (!audioCtx) return;
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
 
-      // Mientras menos tiempo queda, más agudo y tenso suena
       const freq = 220 + (5 - secondsLeft) * 65;
       osc.type = 'sawtooth';
       osc.frequency.setValueAtTime(freq, now);
 
-      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.setValueAtTime(0.15, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
 
       osc.connect(gain);
@@ -32,7 +460,6 @@
       osc.stop(now + 0.35);
     }
 
-    // Chicharra / acorde final cuando llega a 0
     function playTimeUpSound() {
       if (!audioCtx) return;
       const now = audioCtx.currentTime;
@@ -43,7 +470,7 @@
       osc.frequency.setValueAtTime(150, now);
       osc.frequency.linearRampToValueAtTime(95, now + 0.6);
 
-      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.setValueAtTime(0.2, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
 
       osc.connect(gain);
@@ -52,3 +479,129 @@
       osc.start(now);
       osc.stop(now + 0.65);
     }
+
+    function init() {
+      pool = [...allQuestions].sort(() => Math.random() - 0.5);
+      updateCounters();
+    }
+
+    function updateCounters() {
+      document.getElementById('menuCounter').textContent = `Preguntas disponibles: ${pool.length} / ${allQuestions.length}`;
+      document.getElementById('quizCounter').textContent = `Restantes: ${pool.length} / ${allQuestions.length}`;
+    }
+
+    function showScreen(screenId) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(screenId).classList.add('active');
+    }
+
+    function launchTurn(diceKey) {
+      initAudio();
+      if (pool.length === 0) {
+        alert('¡Ya salieron todas las preguntas! Vamos a barajar de nuevo.');
+        init();
+      }
+
+      const info = DICE_INFO[diceKey];
+      const qObj = pool.pop();
+
+      const stakesBadge = document.getElementById('stakesBadge');
+      stakesBadge.textContent = info.label;
+      stakesBadge.className = `badge badge-${info.type}`;
+
+      document.getElementById('categoryBadge').textContent = qObj.c;
+      document.getElementById('ruleNote').textContent = info.rule;
+      document.getElementById('questionText').textContent = qObj.q;
+
+      const ansEl = document.getElementById('answerText');
+      ansEl.textContent = qObj.a;
+      ansEl.classList.remove('visible');
+
+      updateCounters();
+      showScreen('quizScreen');
+      startTimer();
+    }
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      timeLeft = TIME_LIMIT;
+      isPaused = false;
+      document.getElementById('btnTimer').textContent = 'Pausar Tiempo';
+      renderTimer();
+
+      timerInterval = setInterval(() => {
+        if (isPaused) return;
+        timeLeft--;
+        renderTimer();
+
+        if (timeLeft > 0 && timeLeft <= 5) {
+          playDramaticTick(timeLeft);
+        } else if (timeLeft <= 0) {
+          clearInterval(timerInterval);
+          playTimeUpSound();
+          revealAnswer();
+        }
+      }, 1000);
+    }
+
+    function renderTimer() {
+      const text = document.getElementById('timerText');
+      const bar = document.getElementById('timerBar');
+      text.textContent = timeLeft;
+      bar.style.width = `${(timeLeft / TIME_LIMIT) * 100}%`;
+
+      if (timeLeft <= 5) {
+        bar.style.backgroundColor = 'var(--castigo)';
+        text.style.color = 'var(--castigo)';
+      } else {
+        bar.style.backgroundColor = 'var(--accent)';
+        text.style.color = 'var(--text)';
+      }
+    }
+
+    function toggleTimer() {
+      isPaused = !isPaused;
+      document.getElementById('btnTimer').textContent = isPaused ? 'Reanudar Tiempo' : 'Pausar Tiempo';
+    }
+
+    function revealAnswer() {
+      clearInterval(timerInterval);
+      document.getElementById('answerText').classList.add('visible');
+    }
+
+    function backToMenu() {
+      clearInterval(timerInterval);
+      showScreen('menuScreen');
+    }
+
+    function resetGame() {
+      if (confirm('¿Quieres volver a barajar todas las preguntas?')) {
+        clearInterval(timerInterval);
+        init();
+      }
+    }
+
+    const KEY_MAP = {
+      '1': 'toma1',
+      '2': 'toma2',
+      '3': 'dona1',
+      '4': 'dona2',
+      '5': 'castigo1',
+      '6': 'castigo2'
+    };
+
+    document.addEventListener('keydown', (e) => {
+      const onMenu = document.getElementById('menuScreen').classList.contains('active');
+      if (onMenu && KEY_MAP[e.key]) {
+        launchTurn(KEY_MAP[e.key]);
+      } else if (!onMenu && e.key === 'Enter') {
+        revealAnswer();
+      } else if (!onMenu && e.key === 'Escape') {
+        backToMenu();
+      }
+    });
+
+    init();
+  </script>
+</body>
+</html>
