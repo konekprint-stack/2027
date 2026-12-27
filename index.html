@@ -36,7 +36,7 @@
       max-width: 1100px;
       flex-direction: column;
       align-items: center;
-      gap: 1.5rem;
+      gap: 1.25rem;
       animation: fadeIn 0.25s ease-out;
     }
 
@@ -67,14 +67,52 @@
       font-size: clamp(2rem, 4vw, 3rem);
       font-weight: 900;
       text-align: center;
-      margin-top: 0.5rem;
     }
 
     .menu-subtitle {
       color: var(--muted);
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       text-align: center;
-      margin-bottom: 0.5rem;
+    }
+
+    /* Panel editable de castigos */
+    .castigos-config {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid #334155;
+      border-radius: 18px;
+      padding: 1rem 1.2rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.9rem;
+    }
+
+    .castigo-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .castigo-field label {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #fca5a5;
+    }
+
+    .castigo-field input {
+      width: 100%;
+      padding: 0.65rem 0.9rem;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: var(--text);
+      font-size: 1rem;
+      font-family: inherit;
+    }
+
+    .castigo-field input:focus {
+      outline: none;
+      border-color: var(--castigo);
     }
 
     .dice-grid {
@@ -87,12 +125,12 @@
     .dice-tile {
       border: none;
       border-radius: 24px;
-      padding: 2.2rem 1.5rem;
+      padding: 2rem 1.4rem;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 0.6rem;
+      gap: 0.5rem;
       color: #fff;
       font-family: inherit;
       transition: transform 0.15s, filter 0.15s;
@@ -102,9 +140,9 @@
     .dice-tile:hover { transform: translateY(-4px); filter: brightness(1.08); }
     .dice-tile:active { transform: scale(0.96); }
 
-    .tile-emoji { font-size: 3.2rem; }
-    .tile-name { font-size: 1.8rem; font-weight: 900; }
-    .tile-hint { font-size: 0.95rem; opacity: 0.9; font-weight: 600; }
+    .tile-emoji { font-size: 3rem; }
+    .tile-name { font-size: 1.7rem; font-weight: 900; }
+    .tile-hint { font-size: 0.95rem; opacity: 0.95; font-weight: 600; text-align: center; }
 
     .tile-toma { background: linear-gradient(135deg, #059669, #10b981); }
     .tile-dona { background: linear-gradient(135deg, #d97706, #f59e0b); }
@@ -144,7 +182,7 @@
       width: 100%;
       background: var(--card);
       border-radius: 28px;
-      padding: 3rem 2.5rem;
+      padding: 2.8rem 2.5rem;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -178,7 +216,7 @@
     .rule-note {
       color: var(--muted);
       font-size: 1.2rem;
-      margin-bottom: 2rem;
+      margin-bottom: 1.8rem;
     }
 
     .question {
@@ -234,7 +272,8 @@
 
     @media (max-width: 768px) {
       .dice-grid { grid-template-columns: repeat(2, 1fr); }
-      .dice-tile { padding: 1.5rem 1rem; }
+      .castigos-config { grid-template-columns: 1fr; }
+      .dice-tile { padding: 1.4rem 1rem; }
       .tile-name { font-size: 1.4rem; }
     }
   </style>
@@ -249,7 +288,18 @@
     </header>
 
     <h1 class="menu-title">¿Qué cayó en el dado? 🎲</h1>
-    <p class="menu-subtitle">Toca la opción que salió (o usa las teclas 1 al 6)</p>
+    <p class="menu-subtitle">Personaliza tus castigos aquí y luego toca la opción que salió (o teclas 1 al 6)</p>
+
+    <div class="castigos-config">
+      <div class="castigo-field">
+        <label for="inputCastigo1">😜 Castigo 1 (editable):</label>
+        <input id="inputCastigo1" type="text" placeholder="Ej. Cantar coro a capella" oninput="saveCastigos()">
+      </div>
+      <div class="castigo-field">
+        <label for="inputCastigo2">🔥 Castigo 2 (editable):</label>
+        <input id="inputCastigo2" type="text" placeholder="Ej. Duelo de miradas 20 seg" oninput="saveCastigos()">
+      </div>
+    </div>
 
     <div class="dice-grid">
       <button class="dice-tile tile-toma" onclick="launchTurn('toma1')">
@@ -279,17 +329,20 @@
       <button class="dice-tile tile-castigo" onclick="launchTurn('castigo1')">
         <span class="tile-emoji">😜</span>
         <span class="tile-name">5. Castigo 1</span>
-        <span class="tile-hint">Reto divertido</span>
+        <span class="tile-hint" id="hintCastigo1">Reto divertido</span>
       </button>
 
       <button class="dice-tile tile-castigo" onclick="launchTurn('castigo2')">
         <span class="tile-emoji">🔥</span>
         <span class="tile-name">6. Castigo 2</span>
-        <span class="tile-hint">Reto en equipo</span>
+        <span class="tile-hint" id="hintCastigo2">Reto en equipo</span>
       </button>
     </div>
 
-    <button class="ctrl btn-reset" onclick="resetGame()" style="margin-top: 0.5rem;">Reiniciar preguntas</button>
+    <div class="controls">
+      <button class="ctrl btn-reset" onclick="resetGame()">Reiniciar preguntas</button>
+      <button class="ctrl btn-reset" onclick="toggleMute()" id="btnMute">🔊 Sonido: ON</button>
+    </div>
   </section>
 
   <!-- ===== PANTALLA 2: PREGUNTA Y CRONÓMETRO ===== -->
@@ -357,7 +410,9 @@
       }
     };
 
+    // 100 preguntas ligeras y variadas para toda la familia
     const allQuestions = [
+      // Comida y México (15)
       { c: "Comida", q: "¿Cuál es el ingrediente principal del guacamole?", a: "Aguacate" },
       { c: "Comida", q: "¿De qué país es originaria la pizza?", a: "Italia" },
       { c: "Comida", q: "¿Con qué fruta se hacen las pasas?", a: "Con uvas" },
@@ -368,6 +423,13 @@
       { c: "Comida", q: "¿En qué país se inventó el sushi?", a: "Japón" },
       { c: "Comida", q: "¿Qué bebida mexicana tradicional se hace con arroz y canela?", a: "Agua de horchata" },
       { c: "Comida", q: "¿Qué lleva una quesadilla que divide a todo México?", a: "Queso" },
+      { c: "Comida", q: "¿Qué pan dulce mexicano parece una conchita de mar?", a: "La concha" },
+      { c: "Comida", q: "¿De qué fruta se hace el jugo de naranja?", a: "De la naranja" },
+      { c: "Comida", q: "¿Qué comida mexicana se come en bolillo y lleva tamal?", a: "Guajolota (torta de tamal)" },
+      { c: "Comida", q: "¿De qué color es la yema del huevo?", a: "Amarilla" },
+      { c: "Comida", q: "¿Qué condimento blanco es salado y viene del mar?", a: "La sal" },
+
+      // Animales y Naturaleza (15)
       { c: "Animales", q: "¿Cuál es el animal más alto del mundo?", a: "La jirafa" },
       { c: "Animales", q: "¿Qué animal es conocido como el 'rey de la selva'?", a: "El león" },
       { c: "Animales", q: "¿Cuántas patas tiene una araña?", a: "8 patas" },
@@ -378,6 +440,13 @@
       { c: "Animales", q: "¿Qué animal pone huevos pero es mamífero?", a: "El ornitorrinco" },
       { c: "Animales", q: "¿Qué animal dice 'Muu'?", a: "La vaca" },
       { c: "Animales", q: "¿Qué sentido tienen más desarrollado los perros?", a: "El olfato" },
+      { c: "Animales", q: "¿Cuál es el animal terrestre más rápido del mundo?", a: "El guepardo (chita)" },
+      { c: "Animales", q: "¿Qué animal lleva su casa en la espalda?", a: "La tortuga (o el caracol)" },
+      { c: "Animales", q: "¿Cuál es el mamífero más grande del planeta?", a: "La ballena azul" },
+      { c: "Animales", q: "¿Cuántas patas tiene un perro?", a: "4 patas" },
+      { c: "Animales", q: "¿Qué ave no puede volar pero nada muy bien en el hielo?", a: "El pingüino" },
+
+      // Cine y TV (15)
       { c: "Cine y TV", q: "¿Cómo se llama el león protagonista de El Rey León?", a: "Simba" },
       { c: "Cine y TV", q: "¿En qué película un niño se queda solo en casa en Navidad?", a: "Mi Pobre Angelito" },
       { c: "Cine y TV", q: "¿Cómo se llama el vaquero de Toy Story?", a: "Woody" },
@@ -388,11 +457,25 @@
       { c: "Cine y TV", q: "¿Qué princesa de Disney pierde un zapato de cristal?", a: "Cenicienta" },
       { c: "Cine y TV", q: "¿Quién es el mejor amigo esponjoso de Patricio Estrella?", a: "Bob Esponja" },
       { c: "Cine y TV", q: "¿Qué película de Pixar trata del Día de los Muertos?", a: "Coco" },
+      { c: "Cine y TV", q: "¿Cómo se llama el guardián espacial amigo de Woody en Toy Story?", a: "Buzz Lightyear" },
+      { c: "Cine y TV", q: "¿Qué superhéroe usa un martillo llamado Mjölnir?", a: "Thor" },
+      { c: "Cine y TV", q: "¿Qué superhéroe se pone verde cuando se enoja?", a: "Hulk" },
+      { c: "Cine y TV", q: "¿Cómo se llama el muñeco de nieve de Frozen?", a: "Olaf" },
+      { c: "Cine y TV", q: "¿Qué pez payaso busca a su hijo en una famosa película de Pixar?", a: "Marlin (Buscando a Nemo)" },
+
+      // Música (10)
       { c: "Música", q: "¿Quién es conocido como 'El Sol de México'?", a: "Luis Miguel" },
       { c: "Música", q: "¿Quién es conocido como 'El Divo de Juárez'?", a: "Juan Gabriel" },
       { c: "Música", q: "¿Qué cantante colombiana canta 'Waka Waka'?", a: "Shakira" },
       { c: "Música", q: "¿Qué grupo cantaba 'Como la Flor'?", a: "Selena" },
       { c: "Música", q: "¿Quién canta 'Thriller'?", a: "Michael Jackson" },
+      { c: "Música", q: "¿Qué banda cantó 'Bohemian Rhapsody'?", a: "Queen" },
+      { c: "Música", q: "¿Qué cantante mexicano cantaba 'El Rey'?", a: "Vicente Fernández (o José Alfredo Jiménez)" },
+      { c: "Música", q: "¿Qué instrumento musical tiene teclas blancas y negras?", a: "El piano (o teclado)" },
+      { c: "Música", q: "¿Cuántas cuerdas tiene normalmente una guitarra clásica?", a: "6 cuerdas" },
+      { c: "Música", q: "¿Cómo se llama el baile típico con música de mariachi en Jalisco?", a: "Jarabe Tapatío" },
+
+      // Mundo y Geografía Fácil (15)
       { c: "Mundo", q: "¿En qué país están las pirámides de Egipto?", a: "Egipto" },
       { c: "Mundo", q: "¿Qué país tiene forma de bota?", a: "Italia" },
       { c: "Mundo", q: "¿En qué estado de México está Cancún?", a: "Quintana Roo" },
@@ -400,6 +483,16 @@
       { c: "Mundo", q: "¿En qué ciudad está la Torre Eiffel?", a: "París" },
       { c: "Mundo", q: "¿Qué país limita al norte con Estados Unidos?", a: "Canadá" },
       { c: "Mundo", q: "¿Cuál es el océano más grande del planeta?", a: "Océano Pacífico" },
+      { c: "Mundo", q: "¿Cuál es la capital de México?", a: "Ciudad de México (CDMX)" },
+      { c: "Mundo", q: "¿De qué color es la bandera de Japón?", a: "Blanca con un círculo rojo" },
+      { c: "Mundo", q: "¿En qué país se habla principalmente portugués en Sudamérica?", a: "Brasil" },
+      { c: "Mundo", q: "¿En qué estado de México está Acapulco?", a: "Guerrero" },
+      { c: "Mundo", q: "¿Qué ciudad es conocida como 'La Gran Manzana'?", a: "Nueva York" },
+      { c: "Mundo", q: "¿En qué país está Machu Picchu?", a: "Perú" },
+      { c: "Mundo", q: "¿Qué animal es famoso en Australia por saltar y tener bolsa?", a: "El canguro" },
+      { c: "Mundo", q: "¿De qué color son las tres franjas de la bandera de México?", a: "Verde, blanco y rojo" },
+
+      // Deportes Fáciles (10)
       { c: "Deportes", q: "¿Cuántos jugadores de un equipo juegan en la cancha en voleibol?", a: "6 jugadores" },
       { c: "Deportes", q: "¿Cuánto dura un partido de fútbol soccer sin tiempo extra?", a: "90 minutos" },
       { c: "Deportes", q: "¿Qué boxeador mexicano es conocido como 'El Canelo'?", a: "Saúl Álvarez" },
@@ -407,6 +500,11 @@
       { c: "Deportes", q: "¿En qué deporte se usa un bat y un guante?", a: "Béisbol (o sóftbol)" },
       { c: "Deportes", q: "¿Cuántos aros tiene la bandera de los Juegos Olímpicos?", a: "5 aros" },
       { c: "Deportes", q: "¿En qué deporte se mete la pelota en una canasta?", a: "Básquetbol" },
+      { c: "Deportes", q: "¿A cuántos puntos se gana un set normal en voleibol?", a: "25 puntos" },
+      { c: "Deportes", q: "¿Qué país ganó el Mundial de Fútbol de 2022?", a: "Argentina" },
+      { c: "Deportes", q: "¿Qué deporte practica 'Checo' Pérez?", a: "Automovilismo (Fórmula 1)" },
+
+      // Random y Adivinanzas Ligeras (20)
       { c: "Random", q: "¿Cuántos colores tiene el arcoíris tradicional?", a: "7 colores" },
       { c: "Random", q: "¿Qué color sale si mezclas azul y amarillo?", a: "Verde" },
       { c: "Random", q: "¿Cuántos meses del año tienen 28 días?", a: "¡Todos! (los 12)" },
@@ -417,16 +515,48 @@
       { c: "Random", q: "¿Cuántas caras tiene un dado normal?", a: "6 caras" },
       { c: "Random", q: "¿Qué mes sigue después de abril?", a: "Mayo" },
       { c: "Random", q: "¿Qué pesa más: un kilo de plumas o un kilo de plomo?", a: "Pesan lo mismo (1 kilo)" },
-      { c: "Random", q: "¿Cómo se llama el planeta conocido como el 'Planeta Rojo'?", a: "Marte" }
+      { c: "Random", q: "¿Cómo se llama el planeta conocido como el 'Planeta Rojo'?", a: "Marte" },
+      { c: "Random", q: "¿Cuántos minutos tiene una hora?", a: "60 minutos" },
+      { c: "Random", q: "¿Cuántos días tiene una semana?", a: "7 días" },
+      { c: "Random", q: "¿De qué color es la sangre de los pulpos?", a: "Azul" },
+      { c: "Random", q: "¿En qué fiesta mexicana se pone ofrenda el 1 y 2 de noviembre?", a: "Día de Muertos" },
+      { c: "Random", q: "¿Cuántas horas tiene un día?", a: "24 horas" },
+      { c: "Random", q: "¿Qué sale si mezclas rojo y blanco?", a: "Rosa" },
+      { c: "Random", q: "¿Cuál es el nombre del miedo a las arañas?", a: "Aracnofobia" },
+      { c: "Random", q: "¿Cuántos dedos tiene normalmente una mano humana?", a: "5 dedos" },
+      { c: "Random", q: "¿En qué fecha se celebra Navidad?", a: "25 de diciembre" }
     ];
 
     const TIME_LIMIT = 15;
     let pool = [];
     let timeLeft = TIME_LIMIT;
     let timerInterval = null;
+    let musicTimeout = null;
+    let musicStep = 0;
     let isPaused = false;
+    let isMuted = false;
     let audioCtx = null;
 
+    // ===== GUARDAR / CARGAR CASTIGOS EDITABLES =====
+    function loadCastigos() {
+      const c1 = localStorage.getItem('konek_castigo1') || 'Cantar coro a capella';
+      const c2 = localStorage.getItem('konek_castigo2') || 'Duelo de miradas 20 seg';
+      document.getElementById('inputCastigo1').value = c1;
+      document.getElementById('inputCastigo2').value = c2;
+      document.getElementById('hintCastigo1').textContent = c1;
+      document.getElementById('hintCastigo2').textContent = c2;
+    }
+
+    function saveCastigos() {
+      const c1 = document.getElementById('inputCastigo1').value.trim() || 'Reto divertido';
+      const c2 = document.getElementById('inputCastigo2').value.trim() || 'Reto en equipo';
+      localStorage.setItem('konek_castigo1', c1);
+      localStorage.setItem('konek_castigo2', c2);
+      document.getElementById('hintCastigo1').textContent = c1;
+      document.getElementById('hintCastigo2').textContent = c2;
+    }
+
+    // ===== AUDIO DINÁMICO (Web Audio API) =====
     function initAudio() {
       try {
         if (!audioCtx) {
@@ -440,35 +570,75 @@
       }
     }
 
-    function playDramaticTick(secondsLeft) {
-      if (!audioCtx) return;
-      const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
+    function toggleMute() {
+      isMuted = !isMuted;
+      document.getElementById('btnMute').textContent = isMuted ? '🔇 Sonido: OFF' : '🔊 Sonido: ON';
+      if (isMuted) stopMusic();
+    }
 
-      const freq = 220 + (5 - secondsLeft) * 65;
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(freq, now);
+    // Melodía rítmica que corre toda la pregunta y se acelera en los últimos 5 segundos
+    const MELODY_NOTES = [261.63, 329.63, 392.00, 329.63, 293.66, 349.23, 440.00, 349.23];
 
-      gain.gain.setValueAtTime(0.15, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+    function startMusic() {
+      stopMusic();
+      if (isMuted || !audioCtx) return;
+      musicStep = 0;
 
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
+      function tickNote() {
+        if (isPaused || isMuted || timeLeft <= 0) return;
 
-      osc.start(now);
-      osc.stop(now + 0.35);
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        const isUrgent = timeLeft <= 5;
+        const baseFreq = MELODY_NOTES[musicStep % MELODY_NOTES.length];
+        // En los últimos 5 segundos sube una octava parcial / tensión
+        const freq = isUrgent ? baseFreq * 1.25 : baseFreq;
+
+        osc.type = isUrgent ? 'sawtooth' : 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+
+        const vol = isUrgent ? 0.11 : 0.07;
+        const dur = isUrgent ? 0.12 : 0.18;
+
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+
+        musicStep++;
+
+        // Velocidad: normal (380ms), rápida en últimos 5s (220ms), frenética en últimos 2s (140ms)
+        let delay = 380;
+        if (timeLeft <= 2) delay = 140;
+        else if (timeLeft <= 5) delay = 210;
+
+        musicTimeout = setTimeout(tickNote, delay);
+      }
+
+      tickNote();
+    }
+
+    function stopMusic() {
+      if (musicTimeout) {
+        clearTimeout(musicTimeout);
+        musicTimeout = null;
+      }
     }
 
     function playTimeUpSound() {
-      if (!audioCtx) return;
+      if (isMuted || !audioCtx) return;
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
 
       osc.type = 'square';
-      osc.frequency.setValueAtTime(150, now);
-      osc.frequency.linearRampToValueAtTime(95, now + 0.6);
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.linearRampToValueAtTime(90, now + 0.6);
 
       gain.gain.setValueAtTime(0.2, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
@@ -480,7 +650,9 @@
       osc.stop(now + 0.65);
     }
 
+    // ===== LÓGICA DEL JUEGO =====
     function init() {
+      loadCastigos();
       pool = [...allQuestions].sort(() => Math.random() - 0.5);
       updateCounters();
     }
@@ -499,109 +671,3 @@
       initAudio();
       if (pool.length === 0) {
         alert('¡Ya salieron todas las preguntas! Vamos a barajar de nuevo.');
-        init();
-      }
-
-      const info = DICE_INFO[diceKey];
-      const qObj = pool.pop();
-
-      const stakesBadge = document.getElementById('stakesBadge');
-      stakesBadge.textContent = info.label;
-      stakesBadge.className = `badge badge-${info.type}`;
-
-      document.getElementById('categoryBadge').textContent = qObj.c;
-      document.getElementById('ruleNote').textContent = info.rule;
-      document.getElementById('questionText').textContent = qObj.q;
-
-      const ansEl = document.getElementById('answerText');
-      ansEl.textContent = qObj.a;
-      ansEl.classList.remove('visible');
-
-      updateCounters();
-      showScreen('quizScreen');
-      startTimer();
-    }
-
-    function startTimer() {
-      clearInterval(timerInterval);
-      timeLeft = TIME_LIMIT;
-      isPaused = false;
-      document.getElementById('btnTimer').textContent = 'Pausar Tiempo';
-      renderTimer();
-
-      timerInterval = setInterval(() => {
-        if (isPaused) return;
-        timeLeft--;
-        renderTimer();
-
-        if (timeLeft > 0 && timeLeft <= 5) {
-          playDramaticTick(timeLeft);
-        } else if (timeLeft <= 0) {
-          clearInterval(timerInterval);
-          playTimeUpSound();
-          revealAnswer();
-        }
-      }, 1000);
-    }
-
-    function renderTimer() {
-      const text = document.getElementById('timerText');
-      const bar = document.getElementById('timerBar');
-      text.textContent = timeLeft;
-      bar.style.width = `${(timeLeft / TIME_LIMIT) * 100}%`;
-
-      if (timeLeft <= 5) {
-        bar.style.backgroundColor = 'var(--castigo)';
-        text.style.color = 'var(--castigo)';
-      } else {
-        bar.style.backgroundColor = 'var(--accent)';
-        text.style.color = 'var(--text)';
-      }
-    }
-
-    function toggleTimer() {
-      isPaused = !isPaused;
-      document.getElementById('btnTimer').textContent = isPaused ? 'Reanudar Tiempo' : 'Pausar Tiempo';
-    }
-
-    function revealAnswer() {
-      clearInterval(timerInterval);
-      document.getElementById('answerText').classList.add('visible');
-    }
-
-    function backToMenu() {
-      clearInterval(timerInterval);
-      showScreen('menuScreen');
-    }
-
-    function resetGame() {
-      if (confirm('¿Quieres volver a barajar todas las preguntas?')) {
-        clearInterval(timerInterval);
-        init();
-      }
-    }
-
-    const KEY_MAP = {
-      '1': 'toma1',
-      '2': 'toma2',
-      '3': 'dona1',
-      '4': 'dona2',
-      '5': 'castigo1',
-      '6': 'castigo2'
-    };
-
-    document.addEventListener('keydown', (e) => {
-      const onMenu = document.getElementById('menuScreen').classList.contains('active');
-      if (onMenu && KEY_MAP[e.key]) {
-        launchTurn(KEY_MAP[e.key]);
-      } else if (!onMenu && e.key === 'Enter') {
-        revealAnswer();
-      } else if (!onMenu && e.key === 'Escape') {
-        backToMenu();
-      }
-    });
-
-    init();
-  </script>
-</body>
-</html>
